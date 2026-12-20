@@ -1,0 +1,64 @@
+{
+  "name": "crypto-discord-bot",
+  "version": "0.1.0",
+  "description": "TypeScript discord.js v14 bot for live Hyperliquid perpetuals, funding, order books, wallet positions, WebSocket price alerts, and 10-exchange price comparison via Siebly SDKs",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js",
+    "deploy-commands": "tsc && node dist/deploy-commands.js",
+    "smoke": "tsc && node dist/smoke.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harbourlark/crypto-discord-bot.git"
+  },
+  "homepage": "https://docs.siebly.com/",
+  "bugs": {
+    "url": "https://github.com/harbourlark/crypto-discord-bot/issues"
+  },
+  "keywords": [
+    "discord-bot",
+    "discordjs",
+    "typescript",
+    "crypto",
+    "hyperliquid",
+    "perpetuals",
+    "funding-rates",
+    "orderbook",
+    "websocket",
+    "binance",
+    "bybit",
+    "okx",
+    "bitget",
+    "kucoin",
+    "gateio",
+    "coinbase",
+    "kraken",
+    "htx",
+    "siebly"
+  ],
+  "dependencies": {
+    "@siebly/htx-api": "^1.1.0",
+    "@siebly/hyperliquid-api": "^1.0.5",
+    "@siebly/kraken-api": "^1.2.0",
+    "binance": "^3.7.0",
+    "bitget-api": "^3.3.0",
+    "bybit-api": "^4.9.0",
+    "coinbase-api": "^1.4.0",
+    "discord.js": "^14.16.0",
+    "gateio-api": "^1.7.0",
+    "kucoin-api": "^2.7.0",
+    "okx-api": "^3.2.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}
