@@ -1,11 +1,10 @@
 import {
-  RestClient,
   WebsocketClient,
   type AllMidsResponse,
   type PerpPosition,
   type WebsocketMessageEvent,
 } from '@siebly/hyperliquid-api';
-import { normalizeBase } from './exchanges.js';
+import { getHyperliquidClient } from './clients.js';
 import type {
   AlertDirection,
   HyperliquidFundingRow,
@@ -14,6 +13,12 @@ import type {
   PriceAlert,
   TriggeredPriceAlert,
 } from './types.js';
+import {
+  normalizeCoins,
+  validatePositiveNumber,
+  validateRange,
+  validateSymbol,
+} from './validation.js';
 
 function toNum(value: string | null | undefined): number {
   if (value === null || value === undefined || value === '') return 0;
@@ -40,10 +45,11 @@ export async function fetchHyperliquidFunding(
   limit = 10,
   testnet = false,
 ): Promise<HyperliquidFundingRow[]> {
-  const client = new RestClient({ testnet });
+  const safeLimit = validateRange(limit, 'limit', 1, 100);
+  const cleanedCoins = normalizeCoins(coins);
+  const client = getHyperliquidClient(testnet);
   const [meta, contexts] = await client.getPerpAssetContexts();
-  const wanted =
-    coins && coins.length > 0 ? new Set(coins.map((c) => normalizeBase(c))) : null;
+  const wanted = cleanedCoins ? new Set(cleanedCoins) : null;
 
   const rows: HyperliquidFundingRow[] = [];
   for (let i = 0; i < meta.universe.length; i++) {
@@ -66,7 +72,7 @@ export async function fetchHyperliquidFunding(
   }
 
   rows.sort((a, b) => b.dayNotionalVolumeUsd - a.dayNotionalVolumeUsd);
-  return rows.slice(0, limit);
+  return rows.slice(0, safeLimit);
 }
 
 function normalizePosition(pos: PerpPosition, mids: AllMidsResponse): HyperliquidWalletPosition {
@@ -98,7 +104,7 @@ export async function fetchHyperliquidWallet(
     throw new Error(`Invalid EVM address: ${address}`);
   }
 
-  const client = new RestClient({ testnet });
+  const client = getHyperliquidClient(testnet);
   const [summary, mids, openOrders] = await Promise.all([
     client.getPerpAccountSummary({ user }),
     client.getAllMids(),
@@ -152,10 +158,11 @@ export class HyperliquidAlertWatcher {
     direction: AlertDirection,
     targetPrice: number,
   ): Promise<PriceAlert> {
-    if (!Number.isFinite(targetPrice) || targetPrice <= 0) {
-      throw new Error('Target price must be a positive number');
+    validatePositiveNumber(targetPrice, 'targetPrice');
+    if (typeof channelId !== 'string' || channelId.trim().length === 0) {
+      throw new Error('channelId is required');
     }
-    const coin = normalizeBase(rawCoin);
+    const coin = validateSymbol(rawCoin);
     const id = `A${this.nextId++}`;
     const alert: PriceAlert = {
       id,
@@ -184,6 +191,10 @@ export class HyperliquidAlertWatcher {
       this.close();
     }
     return true;
+  }
+
+  isConnected(): boolean {
+    return this.ws !== null;
   }
 
   private async ensureConnected(): Promise<void> {
