@@ -1,4 +1,9 @@
 import { EmbedBuilder } from 'discord.js';
+import type {
+  ComparisonSummary,
+  OrderBookDepthSummary,
+  WalletRiskSummary,
+} from './analytics.js';
 import { EXCHANGE_DESCRIPTORS } from './exchanges.js';
 import type {
   CompareTickersResult,
@@ -156,4 +161,98 @@ export function exchangesEmbed(): EmbedBuilder {
       EXCHANGE_DESCRIPTORS.map((d) => `**${d.name}**: \`${d.sdk}\` (market format \`${d.marketFormat}\`)`).join('\n'),
     )
     .setFooter(FOOTER);
+}
+
+export function comparisonSummaryEmbed(summary: ComparisonSummary): EmbedBuilder {
+  const embed = new EmbedBuilder()
+    .setColor(COLOUR)
+    .setTitle(`${summary.symbol} market summary`)
+    .setFooter(FOOTER)
+    .setTimestamp();
+
+  if (summary.exchangeCount === 0 || summary.medianMid === null) {
+    return embed.setDescription('No exchange quotes available.');
+  }
+
+  embed.setDescription(
+    `${summary.exchangeCount} exchanges quoted${summary.errorCount > 0 ? `, ${summary.errorCount} unavailable` : ''}`,
+  );
+
+  embed.addFields(
+    { name: 'Median mid', value: fmtPrice(summary.medianMid), inline: true },
+    {
+      name: 'Tightest spread',
+      value: summary.tightestSpread
+        ? `${exchangeName(summary.tightestSpread.exchange)} (${summary.tightestSpread.value.toFixed(2)} bps)`
+        : 'n/a',
+      inline: true,
+    },
+    {
+      name: 'Fastest venue',
+      value: summary.fastestExchange
+        ? `${exchangeName(summary.fastestExchange.exchange)} (${summary.fastestExchange.value} ms)`
+        : 'n/a',
+      inline: true,
+    },
+    {
+      name: 'Best bid / ask',
+      value:
+        summary.highestBid && summary.lowestAsk
+          ? `Bid ${exchangeName(summary.highestBid.exchange)} ${fmtPrice(summary.highestBid.value)} / Ask ${exchangeName(summary.lowestAsk.exchange)} ${fmtPrice(summary.lowestAsk.value)}`
+          : 'n/a',
+      inline: false,
+    },
+    {
+      name: 'Mid dispersion / Cross edge',
+      value: `Dispersion ${summary.midDispersionBps === null ? 'n/a' : `${summary.midDispersionBps.toFixed(2)} bps`} | Cross edge ${summary.crossExchangeEdgeBps === null ? 'n/a' : `${summary.crossExchangeEdgeBps.toFixed(2)} bps`}`,
+      inline: false,
+    },
+  );
+  return embed;
+}
+
+export function orderBookSummaryEmbed(summary: OrderBookDepthSummary): EmbedBuilder {
+  const imbalancePct = (summary.imbalanceRatio * 100).toFixed(1);
+  return new EmbedBuilder()
+    .setColor(COLOUR)
+    .setTitle(`${exchangeName(summary.exchange)} ${summary.market} depth summary`)
+    .setDescription(
+      `Top ${summary.levelsUsed} levels: mid ${fmtPrice(summary.midPrice)}, spread ${summary.spreadBps.toFixed(2)} bps`,
+    )
+    .addFields(
+      { name: 'Bid notional', value: fmtUsd(summary.bidNotionalUsd), inline: true },
+      { name: 'Ask notional', value: fmtUsd(summary.askNotionalUsd), inline: true },
+      { name: 'Imbalance', value: `${summary.imbalanceRatio >= 0 ? '+' : ''}${imbalancePct}%`, inline: true },
+    )
+    .setFooter(FOOTER)
+    .setTimestamp();
+}
+
+export function walletRiskEmbed(summary: WalletRiskSummary): EmbedBuilder {
+  return new EmbedBuilder()
+    .setColor(COLOUR)
+    .setTitle(`Hyperliquid wallet risk (${summary.network})`)
+    .setDescription(`\`${summary.address}\``)
+    .addFields(
+      { name: 'Account value', value: fmtUsd(summary.accountValue), inline: true },
+      { name: 'Margin utilisation', value: `${summary.marginUtilisationPct.toFixed(2)}%`, inline: true },
+      { name: 'Unrealised PnL', value: fmtUsd(summary.totalUnrealizedPnl), inline: true },
+      { name: 'Gross notional', value: fmtUsd(summary.grossNotionalUsd), inline: true },
+      { name: 'Net exposure', value: fmtUsd(summary.netExposureUsd), inline: true },
+      {
+        name: 'Positions (L / S)',
+        value: `${summary.longCount} / ${summary.shortCount}${summary.largestPositionCoin ? ` (top ${summary.largestPositionCoin})` : ''}`,
+        inline: true,
+      },
+      {
+        name: 'Closest liquidation distance',
+        value:
+          summary.closestLiquidationDistancePct === null
+            ? 'n/a'
+            : `${summary.closestLiquidationDistancePct.toFixed(2)}%`,
+        inline: false,
+      },
+    )
+    .setFooter(FOOTER)
+    .setTimestamp();
 }

@@ -6,6 +6,7 @@ import { handleCommand } from './commands.js';
 import { triggeredEmbed } from './embeds.js';
 import { HyperliquidAlertWatcher } from './hyperliquid.js';
 
+export * from './analytics.js';
 export * from './clients.js';
 export * from './commands.js';
 export * from './embeds.js';

@@ -2,6 +2,12 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import type { APIEmbed } from 'discord.js';
+import {
+  summariseComparison,
+  summariseFundingRows,
+  summariseOrderBookDepth,
+  summariseWalletRisk,
+} from './analytics.js';
 import { clearClientCache, getHyperliquidClient, getPublicClient, publicClientCacheSize } from './clients.js';
 import { commandJson } from './commands.js';
 import {
@@ -10,6 +16,9 @@ import {
   orderBookEmbed,
   positionsEmbed,
   priceEmbed,
+  comparisonSummaryEmbed,
+  orderBookSummaryEmbed,
+  walletRiskEmbed,
 } from './embeds.js';
 import { compareTickers, fetchExchangeOrderBook } from './exchanges.js';
 import {
@@ -128,6 +137,35 @@ check(
   '/positions',
   wallet.accountValue > 0 && validEmbed(positionsEmbed(wallet).toJSON()),
   `account value $${Math.round(wallet.accountValue).toLocaleString('en-GB')}, ${wallet.positions.length} open positions`,
+);
+
+// 8b. Live analytics & summary embeds across live mainnet payloads
+const cmpSummary = summariseComparison(price);
+check(
+  'analytics comparison summary',
+  cmpSummary.exchangeCount === 10 && cmpSummary.medianMid !== null && validEmbed(comparisonSummaryEmbed(cmpSummary).toJSON()),
+  `median ${cmpSummary.medianMid?.toFixed(2)}, tightest ${cmpSummary.tightestSpread?.exchange ?? 'n/a'} (${cmpSummary.tightestSpread?.value ?? 0} bps)`,
+);
+
+const fundSummary = summariseFundingRows(funding);
+check(
+  'analytics funding summary',
+  fundSummary.count >= 3 && fundSummary.averageAnnualisedPct !== null,
+  `${fundSummary.count} markets, avg APR ${fundSummary.averageAnnualisedPct}%`,
+);
+
+const depthSummary = summariseOrderBookDepth(book, 10);
+check(
+  'analytics order book depth',
+  depthSummary.totalNotionalUsd > 0 && validEmbed(orderBookSummaryEmbed(depthSummary).toJSON()),
+  `bid ${depthSummary.bidNotionalUsd.toFixed(0)} vs ask ${depthSummary.askNotionalUsd.toFixed(0)}, imbalance ${(depthSummary.imbalanceRatio * 100).toFixed(1)}%`,
+);
+
+const riskSummary = summariseWalletRisk(wallet);
+check(
+  'analytics wallet risk',
+  riskSummary.accountValue > 0 && validEmbed(walletRiskEmbed(riskSummary).toJSON()),
+  `margin util ${riskSummary.marginUtilisationPct}%, gross ${Math.round(riskSummary.grossNotionalUsd).toLocaleString('en-GB')}`,
 );
 
 // 9. Live Hyperliquid WebSocket allMids alert + clean teardown

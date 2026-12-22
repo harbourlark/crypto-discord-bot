@@ -114,8 +114,37 @@ console.log(btc.tickers.length, funding.length, book.bids[0]);
 | Kraken | `XBTUSD` | `@siebly/kraken-api` | [sieblyio/kraken-api](https://github.com/sieblyio/kraken-api) |
 | HTX | `btcusdt` | `@siebly/htx-api` | [sieblyio/htx-api](https://github.com/sieblyio/htx-api) |
 
+## Zero-network analytics subpath
+
+Import pure, zero-network analytics helpers from `crypto-discord-bot/analytics` (or the package root) alongside Discord `EmbedBuilder` summary formatters:
+
+```ts
+import {
+  summariseComparison,
+  summariseOrderBookDepth,
+  summariseFundingRows,
+  evaluatePriceAlert,
+  summariseWalletRisk,
+} from 'crypto-discord-bot/analytics';
+import {
+  compareTickers,
+  comparisonSummaryEmbed,
+} from 'crypto-discord-bot';
+
+const comparison = await compareTickers('BTC');
+const summary = summariseComparison(comparison);
+const embed = comparisonSummaryEmbed(summary);
+```
+
+Run the deterministic unit test suite locally without network access:
+
+```bash
+npm test
+```
+
 ## Project layout
 
+- `src/analytics.ts`: pure zero-network market comparison, order book depth, funding, alert, and wallet risk analytics (`crypto-discord-bot/analytics`)
 - `src/clients.ts`: lazy per-exchange public Siebly REST client cache (mainnet/testnet isolated)
 - `src/validation.ts`: symbol, numeric range, timeout, and exchange list validation/deduplication
 - `src/exchanges.ts`: 10-exchange order book and ticker comparison using cached Siebly SDK clients
@@ -124,7 +153,8 @@ console.log(btc.tickers.length, funding.length, book.bids[0]);
 - `src/embeds.ts`: Discord `EmbedBuilder` formatters
 - `src/deploy-commands.ts`: guild or global slash-command registration
 - `src/index.ts`: library exports and guarded CLI entrypoint
-- `src/smoke.ts`: end-to-end mainnet and validation smoke test
+- `src/smoke.ts`: end-to-end mainnet, analytics, and validation smoke test
+- `tests/analytics.test.mjs`: deterministic `node:test` unit suite for analytics helpers and summary embeds
 
 Alerts are stored in memory, so they reset on restart. Swap the `Map` inside `HyperliquidAlertWatcher` for SQLite, Postgres, or Redis if you need persistence.
 
