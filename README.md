@@ -1,5 +1,6 @@
 # crypto-discord-bot
 
+[![npm version](https://img.shields.io/npm/v/crypto-discord-bot.svg)](https://www.npmjs.com/package/crypto-discord-bot)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 [![discord.js](https://img.shields.io/badge/discord.js-v14-5865F2.svg)](https://discord.js.org/)
